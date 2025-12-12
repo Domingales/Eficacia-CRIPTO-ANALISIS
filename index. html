@@ -1,278 +1,1242 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<title>Seguimiento CriptoAnalisis — TP / ATR</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-body{
-  margin:0;
-  font-family:system-ui,-apple-system,Segoe UI,Roboto;
-  background:#0b1020;
-  color:#eaeefe;
-}
-h1{margin:0;font-size:18px}
-.wrap{max-width:1200px;margin:20px auto;padding:0 14px}
-.panel{
-  background:#111733;
-  border:1px solid #1e2a55;
-  border-radius:14px;
-  padding:14px;
-  margin-bottom:14px;
-}
-.grid{display:grid;grid-template-columns:380px 1fr;gap:14px}
-@media(max-width:1000px){.grid{grid-template-columns:1fr}}
-label{font-size:12px;color:#9fb0dc}
-input,select,textarea{
-  width:100%;
-  background:#070c1f;
-  border:1px solid #25336b;
-  color:#fff;
-  border-radius:10px;
-  padding:8px;
-  font-size:13px;
-}
-textarea{resize:vertical}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-button{
-  background:#1a2554;
-  border:1px solid #2c3e85;
-  color:#fff;
-  border-radius:10px;
-  padding:9px 12px;
-  font-weight:700;
-  cursor:pointer;
-}
-button:hover{opacity:.9}
-.ok{color:#22c55e;font-weight:800}
-.bad{color:#ef4444;font-weight:800}
-.pending{color:#eab308;font-weight:800}
-table{
-  width:100%;
-  border-collapse:collapse;
-  font-size:12px;
-}
-th,td{
-  border-bottom:1px solid #1f2b5a;
-  padding:6px 8px;
-  white-space:nowrap;
-}
-th{color:#bcd0ff;text-align:left}
-tr.sel{background:#1b2550}
-.small{font-size:11px;color:#9fb0dc}
-.mono{font-family:ui-monospace,Consolas,monospace}
-</style>
-</head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Seguimiento Efectividad — CriptoAnalisis</title>
+  <style>
+    :root{
+      --bg:#070b16;
+      --panel:#0e1630;
+      --panel2:#0b1227;
+      --border:#1b2a52;
+      --text:#e9eefc;
+      --muted:#9fb0dc;
+      --ok:#22c55e;
+      --bad:#ef4444;
+      --warn:#eab308;
+      --accent:#60a5fa;
+      --shadow:0 18px 50px rgba(0,0,0,.45);
+      --radius:16px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      color:var(--text);
+      background:
+        radial-gradient(900px 500px at 12% 0%, rgba(96,165,250,.18), transparent 60%),
+        radial-gradient(700px 500px at 90% 12%, rgba(34,197,94,.14), transparent 55%),
+        radial-gradient(900px 700px at 60% 100%, rgba(234,179,8,.10), transparent 55%),
+        var(--bg);
+    }
+    .wrap{
+      max-width:1300px;
+      margin:24px auto 60px;
+      padding:0 16px;
+    }
+    header{
+      display:flex; flex-wrap:wrap; gap:14px;
+      align-items:flex-end; justify-content:space-between;
+      margin-bottom:18px;
+    }
+    .title{
+      display:flex; flex-direction:column; gap:6px;
+    }
+    h1{
+      margin:0;
+      font-size:20px;
+      letter-spacing:.2px;
+    }
+    .subtitle{
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.25;
+    }
+    .pillrow{display:flex; gap:10px; flex-wrap:wrap}
+    .pill{
+      background:rgba(96,165,250,.10);
+      border:1px solid rgba(96,165,250,.25);
+      color:var(--text);
+      padding:8px 10px;
+      border-radius:999px;
+      font-size:12px;
+      display:flex; gap:10px; align-items:center;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+    }
+    .pill b{font-family:var(--mono); font-weight:700; color:#dbeafe}
+    .grid{
+      display:grid;
+      grid-template-columns: 420px 1fr;
+      gap:14px;
+    }
+    @media (max-width: 1100px){
+      .grid{grid-template-columns:1fr}
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border:1px solid rgba(27,42,82,.75);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      padding:12px 14px;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      background: rgba(0,0,0,.18);
+      border-bottom:1px solid rgba(27,42,82,.75);
+    }
+    .card .hd .hdt{
+      display:flex; flex-direction:column; gap:4px;
+    }
+    .card .hd .hdt .t{
+      font-weight:700; font-size:13px;
+    }
+    .card .hd .hdt .d{
+      font-size:12px; color:var(--muted);
+    }
+    .card .bd{ padding:12px 14px; }
+    .row{display:grid; grid-template-columns: 1fr 1fr; gap:10px;}
+    .row3{display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px;}
+    .row4{display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:10px;}
+    @media (max-width: 650px){
+      .row,.row3,.row4{grid-template-columns:1fr}
+    }
+    label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px}
+    input, select, textarea{
+      width:100%;
+      border-radius:12px;
+      border:1px solid rgba(27,42,82,.9);
+      background: rgba(4,8,20,.55);
+      color:var(--text);
+      padding:10px 10px;
+      outline:none;
+      font-size:13px;
+    }
+    input::placeholder, textarea::placeholder{color: rgba(159,176,220,.55)}
+    textarea{min-height:70px; resize:vertical}
+    .btnbar{
+      display:flex; flex-wrap:wrap; gap:8px;
+      margin-top:10px;
+    }
+    button{
+      border:1px solid rgba(27,42,82,.9);
+      background: rgba(96,165,250,.10);
+      color: var(--text);
+      padding:10px 11px;
+      border-radius:12px;
+      cursor:pointer;
+      font-weight:700;
+      font-size:12px;
+      transition:.15s transform ease, .15s opacity ease;
+      user-select:none;
+    }
+    button:hover{transform: translateY(-1px)}
+    button:active{transform: translateY(0px); opacity:.9}
+    .btn-ok{background: rgba(34,197,94,.12); border-color: rgba(34,197,94,.35)}
+    .btn-bad{background: rgba(239,68,68,.10); border-color: rgba(239,68,68,.35)}
+    .btn-warn{background: rgba(234,179,8,.10); border-color: rgba(234,179,8,.35)}
+    .btn-ghost{background: rgba(255,255,255,.03)}
+    .mini{
+      font-size:11px; color:var(--muted);
+    }
 
+    /* tabla */
+    .tablewrap{overflow:auto; border-radius: 12px; border:1px solid rgba(27,42,82,.75)}
+    table{width:100%; border-collapse:separate; border-spacing:0; min-width:1150px; background: rgba(4,8,20,.35)}
+    thead th{
+      position:sticky; top:0;
+      background: rgba(14,22,48,.92);
+      border-bottom:1px solid rgba(27,42,82,.85);
+      color:#dbeafe;
+      text-align:left;
+      font-size:12px;
+      padding:10px 10px;
+      white-space:nowrap;
+      z-index:1;
+    }
+    tbody td{
+      border-bottom:1px solid rgba(27,42,82,.5);
+      font-size:12px;
+      padding:8px 10px;
+      white-space:nowrap;
+      color: #e9eefc;
+    }
+    tbody tr:hover{background: rgba(96,165,250,.06)}
+    tbody tr.selected{background: rgba(96,165,250,.14)}
+    .tag{
+      display:inline-flex; align-items:center; gap:7px;
+      padding:3px 9px;
+      border-radius:999px;
+      border:1px solid rgba(27,42,82,.75);
+      font-weight:800;
+      font-size:11px;
+    }
+    .tag.ok{border-color: rgba(34,197,94,.45); background: rgba(34,197,94,.10); color:#c9f7d7}
+    .tag.bad{border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.10); color:#ffd2d2}
+    .tag.warn{border-color: rgba(234,179,8,.45); background: rgba(234,179,8,.10); color:#fff1bf}
+    .tag.muted{border-color: rgba(159,176,220,.35); background: rgba(159,176,220,.06); color: #d7e2ff}
+    .mono{font-family:var(--mono)}
+    .right{ text-align:right }
+    .kv{
+      display:flex; flex-wrap:wrap; gap:10px;
+      margin-top:8px;
+    }
+    .kvi{
+      background: rgba(255,255,255,.03);
+      border:1px solid rgba(27,42,82,.55);
+      border-radius:12px;
+      padding:10px 11px;
+      min-width: 210px;
+    }
+    .kvi .k{font-size:11px; color:var(--muted)}
+    .kvi .v{font-size:16px; font-weight:900; margin-top:4px}
+    .kvi .v small{font-size:12px; color:var(--muted); font-weight:700}
+    .kvi.ok .v{color:#bff3cc}
+    .kvi.bad .v{color:#ffc2c2}
+    .kvi.warn .v{color:#ffe6a3}
+    .kvi .sub{margin-top:6px; font-size:11px; color:var(--muted)}
+    .footerNote{
+      margin-top:10px;
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+    .hr{height:1px; background: rgba(27,42,82,.65); margin:10px 0}
+    .smallcaps{letter-spacing:.12em; text-transform:uppercase; font-size:11px; color:var(--muted)}
+    .failList{
+      max-height:160px; overflow:auto;
+      padding:10px; border-radius:12px;
+      border:1px solid rgba(27,42,82,.55);
+      background: rgba(4,8,20,.35);
+      font-family: var(--mono);
+      font-size:11px;
+      color:#d7e2ff;
+      white-space:pre;
+    }
+  </style>
+</head>
 <body>
 <div class="wrap">
+  <header>
+    <div class="title">
+      <h1>Seguimiento de efectividad — CriptoAnalisis</h1>
+      <div class="subtitle">
+        Introduces los datos que mostró tu app en el momento de la predicción y, cuando se conoce el resultado real, lo validas.
+        Todo se exporta a Excel con un clic (portapapeles en TSV).
+      </div>
+    </div>
+    <div class="pillrow">
+      <div class="pill"><span>Registros</span> <b id="pillCount">0</b></div>
+      <div class="pill"><span>Seleccionado</span> <b id="pillSel">—</b></div>
+      <div class="pill"><span>Guardado</span> <b id="pillSaved">localStorage</b></div>
+    </div>
+  </header>
 
-<h1>Seguimiento de efectividad — TP / ATR</h1>
-<div class="small">Evaluación estricta por TP/SL calculados con ATR</div>
+  <div class="grid">
+    <!-- Columna izquierda: formularios y configuración -->
+    <div class="card">
+      <div class="hd">
+        <div class="hdt">
+          <div class="t">1) Configuración de evaluación</div>
+          <div class="d">Define la regla objetiva para decidir acierto/fallo.</div>
+        </div>
+      </div>
+      <div class="bd">
+        <div class="row3">
+          <div>
+            <label>Horizonte (horas) — referencia</label>
+            <input id="cfgHorizonHours" type="number" min="1" step="1" value="24" />
+          </div>
+          <div>
+            <label>Umbral de movimiento (%)</label>
+            <input id="cfgThresholdPct" type="number" step="0.1" value="1.5" />
+          </div>
+          <div>
+            <label>Regla</label>
+            <select id="cfgRule">
+              <option value="PCT">Porcentaje vs Precio inicial (recomendado)</option>
+              <option value="TP_SL">TP/SL (manual: marcas tocado/no tocado)</option>
+            </select>
+          </div>
+        </div>
 
-<div class="grid">
+        <div class="footerNote">
+          Regla <b>Porcentaje</b>: si la dirección es ALCISTA, es ACIERTO si el precio a futuro sube ≥ umbral. Si es BAJISTA, acierto si baja ≤ -umbral. NEUTRO, acierto si |variación| &lt; umbral.
+          <br/>Regla <b>TP/SL</b>: introduces si tocó TP o SL (manual).
+        </div>
 
-<!-- CONFIG + ENTRADA -->
-<div class="panel">
+        <div class="hr"></div>
 
-<h3>Configuración TP / SL</h3>
-<div class="row">
-  <div>
-    <label>Multiplicador TP (ATR)</label>
-    <input id="cfgTP" type="number" step="0.1" value="1">
+        <div class="smallcaps">Predicción</div>
+        <div class="row3" style="margin-top:10px">
+          <div>
+            <label>Fecha/hora predicción</label>
+            <input id="predTs" type="datetime-local" />
+            <div class="mini">Si lo dejas vacío, usa “ahora”.</div>
+          </div>
+          <div>
+            <label>Cripto</label>
+            <input id="predSymbol" placeholder="ADA" value="ADA" />
+          </div>
+          <div>
+            <label>Intervalo</label>
+            <select id="predTf">
+              <option>15m</option><option>30m</option><option selected>1h</option><option>4h</option><option>1d</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row3" style="margin-top:10px">
+          <div>
+            <label>Precio inicial (momento predicción)</label>
+            <input id="predPrice0" type="number" step="0.00000001" placeholder="0.40810" />
+          </div>
+          <div>
+            <label>Dirección (señal)</label>
+            <select id="predDir">
+              <option value="ALCISTA">ALCISTA (compra)</option>
+              <option value="BAJISTA">BAJISTA (venta)</option>
+              <option value="NEUTRO">NEUTRO (esperar)</option>
+            </select>
+          </div>
+          <div>
+            <label>Probabilidad (%)</label>
+            <input id="predProb" type="number" step="0.1" placeholder="18" />
+          </div>
+        </div>
+
+        <div class="row4" style="margin-top:10px">
+          <div>
+            <label>Confianza (%)</label>
+            <input id="predConf" type="number" step="0.1" placeholder="20" />
+          </div>
+          <div>
+            <label>Soporte</label>
+            <input id="predSup" type="number" step="0.00000001" placeholder="0.40470" />
+          </div>
+          <div>
+            <label>Resistencia</label>
+            <input id="predRes" type="number" step="0.00000001" placeholder="0.48350" />
+          </div>
+          <div>
+            <label>ATR</label>
+            <input id="predAtr" type="number" step="0.00000001" placeholder="0.0098" />
+          </div>
+        </div>
+
+        <div class="row4" style="margin-top:10px">
+          <div>
+            <label>Volumen actual</label>
+            <input id="predVolCur" type="number" step="0.0001" placeholder="3060927.7" />
+          </div>
+          <div>
+            <label>Volumen medio</label>
+            <input id="predVolAvg" type="number" step="0.0001" placeholder="6862516.4988" />
+          </div>
+          <div>
+            <label>RSI</label>
+            <input id="predRsi" type="number" step="0.1" placeholder="35.5" />
+          </div>
+          <div>
+            <label>ADX</label>
+            <input id="predAdx" type="number" step="0.1" placeholder="60.6" />
+          </div>
+        </div>
+
+        <div class="row3" style="margin-top:10px">
+          <div>
+            <label>EMA20</label>
+            <input id="predEma20" type="number" step="0.00000001" placeholder="0.41918" />
+          </div>
+          <div>
+            <label>EMA50</label>
+            <input id="predEma50" type="number" step="0.00000001" placeholder="0.43729" />
+          </div>
+          <div>
+            <label>EMA200</label>
+            <input id="predEma200" type="number" step="0.00000001" placeholder="0.47981" />
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <label>Notas / evidencias (texto libre)</label>
+          <textarea id="predNotes" placeholder="Ej: ✅ ADX alto · ✅ Cerca SR · Dirección: corrección menor ..."></textarea>
+        </div>
+
+        <div class="btnbar">
+          <button class="btn-ok" id="btnAdd">Añadir registro</button>
+          <button class="btn-ghost" id="btnFillNow">Rellenar fecha/hora ahora</button>
+          <button class="btn-bad" id="btnClearForm">Limpiar formulario</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="smallcaps">Resultado real</div>
+        <div class="row3" style="margin-top:10px">
+          <div>
+            <label>Fecha/hora evaluación (real)</label>
+            <input id="evalTs" type="datetime-local" />
+          </div>
+          <div>
+            <label>Precio evaluación</label>
+            <input id="evalPrice" type="number" step="0.00000001" placeholder="0.41200" />
+          </div>
+          <div>
+            <label>Máximo / Mínimo (opc.)</label>
+            <input id="evalHiLo" placeholder="Ej: H=0.4200 L=0.3990" />
+          </div>
+        </div>
+
+        <div class="row3" style="margin-top:10px">
+          <div>
+            <label>TP tocado (solo regla TP/SL)</label>
+            <select id="evalTP">
+              <option value="">—</option>
+              <option value="YES">Sí</option>
+              <option value="NO">No</option>
+            </select>
+          </div>
+          <div>
+            <label>SL tocado (solo regla TP/SL)</label>
+            <select id="evalSL">
+              <option value="">—</option>
+              <option value="YES">Sí</option>
+              <option value="NO">No</option>
+            </select>
+          </div>
+          <div>
+            <label>Comentario evaluación</label>
+            <input id="evalComment" placeholder="Ej: Volatilidad alta / rango lateral / news..." />
+          </div>
+        </div>
+
+        <div class="btnbar">
+          <button class="btn-warn" id="btnApplyEval">Aplicar resultado al seleccionado</button>
+          <button class="btn-bad" id="btnDelete">Borrar seleccionado</button>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="smallcaps">Exportación / Copia Excel</div>
+        <div class="btnbar" style="margin-top:10px">
+          <button id="btnCopySelected">Copiar fila seleccionada (Excel)</button>
+          <button class="btn-ok" id="btnCopyAll">Copiar TODO (Excel)</button>
+          <button class="btn-ghost" id="btnCopyMetrics">Copiar MÉTRICAS (Excel)</button>
+        </div>
+        <div class="mini" style="margin-top:8px">
+          Formato: <span class="mono">TSV</span> (tabuladores). Pegas directamente en Excel y queda en columnas.
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="smallcaps">Backup JSON (opcional)</div>
+        <div class="btnbar" style="margin-top:10px">
+          <button class="btn-ghost" id="btnExportJson">Exportar JSON al cuadro</button>
+          <button class="btn-ghost" id="btnImportJson">Importar JSON del cuadro</button>
+          <button class="btn-bad" id="btnResetAll">Reset total</button>
+        </div>
+        <div style="margin-top:10px">
+          <textarea id="jsonBox" placeholder="Aquí se pega/extrae JSON…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Columna derecha: métricas + tabla -->
+    <div class="card">
+      <div class="hd">
+        <div class="hdt">
+          <div class="t">2) Resultados, métricas y “dónde falló”</div>
+          <div class="d">Selecciona una fila para aplicar resultado real o copiarla a Excel.</div>
+        </div>
+        <div class="mini mono" id="statusLine">Listo.</div>
+      </div>
+
+      <div class="bd">
+        <div class="kv">
+          <div class="kvi ok">
+            <div class="k">Aciertos</div>
+            <div class="v"><span id="mOk">0</span> <small>(<span id="mOkPct">0.0</span>%)</small></div>
+            <div class="sub">Sobre evaluados</div>
+          </div>
+          <div class="kvi bad">
+            <div class="k">Fallos</div>
+            <div class="v"><span id="mBad">0</span> <small>(<span id="mBadPct">0.0</span>%)</small></div>
+            <div class="sub">Sobre evaluados</div>
+          </div>
+          <div class="kvi warn">
+            <div class="k">Sin evaluar</div>
+            <div class="v"><span id="mPending">0</span></div>
+            <div class="sub">Aún sin resultado real</div>
+          </div>
+          <div class="kvi">
+            <div class="k">Evaluados</div>
+            <div class="v"><span id="mEval">0</span> <small>/ <span id="mTotal">0</span></small></div>
+            <div class="sub">Total registros</div>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="row">
+          <div>
+            <div class="smallcaps">Dónde falló (lista rápida)</div>
+            <div class="failList" id="failList">(vacío)</div>
+            <div class="mini" style="margin-top:8px">Formato: ID | fecha | símbolo | TF | dirección | retorno% | detalle</div>
+          </div>
+          <div>
+            <div class="smallcaps">Filtros</div>
+            <div class="row3" style="margin-top:10px">
+              <div>
+                <label>Buscar (símbolo / notas / ID)</label>
+                <input id="fltSearch" placeholder="Ej: ADA o 12 o 'ADX alto'..." />
+              </div>
+              <div>
+                <label>Estado</label>
+                <select id="fltState">
+                  <option value="ALL">Todos</option>
+                  <option value="PENDING">Sin evaluar</option>
+                  <option value="OK">Acierto</option>
+                  <option value="BAD">Fallo</option>
+                </select>
+              </div>
+              <div>
+                <label>TF</label>
+                <select id="fltTf">
+                  <option value="ALL">Todos</option>
+                  <option>15m</option><option>30m</option><option>1h</option><option>4h</option><option>1d</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="hr"></div>
+
+            <div class="smallcaps">Métricas por dirección (evaluados)</div>
+            <div class="mini mono" id="byDirLine" style="margin-top:10px">—</div>
+
+            <div class="hr"></div>
+
+            <div class="smallcaps">Métricas por TF (evaluados)</div>
+            <div class="mini mono" id="byTfLine" style="margin-top:10px">—</div>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="tablewrap">
+          <table id="tbl">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Predicción</th>
+                <th>Símbolo</th>
+                <th>TF</th>
+                <th>Dir</th>
+                <th class="right">P0</th>
+                <th class="right">Prob</th>
+                <th class="right">Conf</th>
+                <th class="right">Soporte</th>
+                <th class="right">Res</th>
+                <th class="right">RSI</th>
+                <th class="right">ADX</th>
+                <th class="right">ATR</th>
+                <th class="right">VolCur</th>
+                <th class="right">VolAvg</th>
+                <th>Eval</th>
+                <th class="right">P_eval</th>
+                <th class="right">Ret%</th>
+                <th>Resultado</th>
+                <th>Notas</th>
+              </tr>
+            </thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+
+        <div class="footerNote">
+          Consejo: usa el mismo “horizonte” de evaluación siempre (por ejemplo 24h o 48h) para que el % de aciertos sea comparable.
+          Si en el futuro quieres automatizar la evaluación con Binance/TwelveData, esta app ya tiene la estructura de datos lista.
+        </div>
+      </div>
+    </div>
   </div>
-  <div>
-    <label>Multiplicador SL (ATR)</label>
-    <input id="cfgSL" type="number" step="0.1" value="1">
-  </div>
-</div>
-
-<hr>
-
-<h3>Predicción</h3>
-<div class="row3">
-  <div>
-    <label>Fecha / hora</label>
-    <input id="p_ts" type="datetime-local">
-  </div>
-  <div>
-    <label>Cripto</label>
-    <input id="p_sym" value="ADA">
-  </div>
-  <div>
-    <label>TF</label>
-    <select id="p_tf">
-      <option>15m</option><option>30m</option><option selected>1h</option>
-      <option>4h</option><option>1d</option>
-    </select>
-  </div>
-</div>
-
-<div class="row3">
-  <div>
-    <label>Precio inicial</label>
-    <input id="p_price" type="number" step="0.00000001">
-  </div>
-  <div>
-    <label>ATR</label>
-    <input id="p_atr" type="number" step="0.00000001">
-  </div>
-  <div>
-    <label>Dirección</label>
-    <select id="p_dir">
-      <option>ALCISTA</option>
-      <option>BAJISTA</option>
-      <option>NEUTRO</option>
-    </select>
-  </div>
-</div>
-
-<div>
-  <label>Notas</label>
-  <textarea id="p_notes"></textarea>
-</div>
-
-<button onclick="addRecord()">Añadir predicción</button>
-
-<hr>
-
-<h3>Resultado real (seleccionado)</h3>
-<div class="row">
-  <div>
-    <label>TP tocado</label>
-    <select id="e_tp">
-      <option value="">—</option>
-      <option>SI</option>
-      <option>NO</option>
-    </select>
-  </div>
-  <div>
-    <label>SL tocado</label>
-    <select id="e_sl">
-      <option value="">—</option>
-      <option>SI</option>
-      <option>NO</option>
-    </select>
-  </div>
-</div>
-
-<div>
-  <label>Comentario evaluación</label>
-  <input id="e_com">
-</div>
-
-<button onclick="applyEval()">Aplicar evaluación</button>
-
-<hr>
-
-<button onclick="copyExcel()">Copiar TODO a Excel</button>
-
-</div>
-
-<!-- TABLA -->
-<div class="panel">
-
-<h3>Histórico</h3>
-<table>
-<thead>
-<tr>
-<th>ID</th><th>Fecha</th><th>Cripto</th><th>TF</th><th>Dir</th>
-<th>P0</th><th>ATR</th><th>TP</th><th>SL</th>
-<th>Resultado</th><th>Notas</th>
-</tr>
-</thead>
-<tbody id="tbody"></tbody>
-</table>
-
-</div>
-</div>
 </div>
 
 <script>
-let data=[];
-let sel=null;
+(() => {
+  const LS_KEY = 'ca_seguimiento_v1';
+  const $ = (id) => document.getElementById(id);
 
-function addRecord(){
-  const p0=+p_price.value;
-  const atr=+p_atr.value;
-  if(!p0||!atr) return alert("Falta precio o ATR");
+  // UI refs
+  const ui = {
+    pillCount: $('pillCount'),
+    pillSel: $('pillSel'),
+    statusLine: $('statusLine'),
 
-  const tpMul=+cfgTP.value;
-  const slMul=+cfgSL.value;
+    cfgHorizonHours: $('cfgHorizonHours'),
+    cfgThresholdPct: $('cfgThresholdPct'),
+    cfgRule: $('cfgRule'),
 
-  let tp,sl;
-  if(p_dir.value==="ALCISTA"){
-    tp=p0+atr*tpMul;
-    sl=p0-atr*slMul;
-  }else if(p_dir.value==="BAJISTA"){
-    tp=p0-atr*tpMul;
-    sl=p0+atr*slMul;
-  }else{
-    tp=null;sl=null;
+    predTs: $('predTs'),
+    predSymbol: $('predSymbol'),
+    predTf: $('predTf'),
+    predPrice0: $('predPrice0'),
+    predDir: $('predDir'),
+    predProb: $('predProb'),
+    predConf: $('predConf'),
+    predSup: $('predSup'),
+    predRes: $('predRes'),
+    predAtr: $('predAtr'),
+    predVolCur: $('predVolCur'),
+    predVolAvg: $('predVolAvg'),
+    predRsi: $('predRsi'),
+    predAdx: $('predAdx'),
+    predEma20: $('predEma20'),
+    predEma50: $('predEma50'),
+    predEma200: $('predEma200'),
+    predNotes: $('predNotes'),
+
+    evalTs: $('evalTs'),
+    evalPrice: $('evalPrice'),
+    evalHiLo: $('evalHiLo'),
+    evalTP: $('evalTP'),
+    evalSL: $('evalSL'),
+    evalComment: $('evalComment'),
+
+    btnAdd: $('btnAdd'),
+    btnFillNow: $('btnFillNow'),
+    btnClearForm: $('btnClearForm'),
+    btnApplyEval: $('btnApplyEval'),
+    btnDelete: $('btnDelete'),
+
+    btnCopySelected: $('btnCopySelected'),
+    btnCopyAll: $('btnCopyAll'),
+    btnCopyMetrics: $('btnCopyMetrics'),
+
+    btnExportJson: $('btnExportJson'),
+    btnImportJson: $('btnImportJson'),
+    btnResetAll: $('btnResetAll'),
+    jsonBox: $('jsonBox'),
+
+    fltSearch: $('fltSearch'),
+    fltState: $('fltState'),
+    fltTf: $('fltTf'),
+
+    mOk: $('mOk'),
+    mOkPct: $('mOkPct'),
+    mBad: $('mBad'),
+    mBadPct: $('mBadPct'),
+    mPending: $('mPending'),
+    mEval: $('mEval'),
+    mTotal: $('mTotal'),
+
+    failList: $('failList'),
+    byDirLine: $('byDirLine'),
+    byTfLine: $('byTfLine'),
+
+    tb: $('tb'),
+  };
+
+  // State
+  let records = [];
+  let selectedId = null;
+
+  function nowLocalDatetimeValue() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    const mm = pad(d.getMonth() + 1);
+    const dd = pad(d.getDate());
+    const hh = pad(d.getHours());
+    const mi = pad(d.getMinutes());
+    return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
   }
 
-  data.unshift({
-    id:Date.now(),
-    ts:p_ts.value,
-    sym:p_sym.value,
-    tf:p_tf.value,
-    dir:p_dir.value,
-    p0,atr,tp,sl,
-    tpHit:null,
-    slHit:null,
-    notes:p_notes.value,
-    result:"PENDIENTE"
-  });
-  render();
-}
-
-function applyEval(){
-  if(!sel) return;
-  sel.tpHit=e_tp.value;
-  sel.slHit=e_sl.value;
-
-  if(sel.dir==="NEUTRO"){
-    sel.result="FALLO";
-  }else if(sel.tpHit==="SI"){
-    sel.result="ACIERTO";
-  }else if(sel.slHit==="SI"){
-    sel.result="FALLO";
-  }else{
-    sel.result="PENDIENTE";
+  function parseNum(v) {
+    if (v === null || v === undefined) return null;
+    const s = String(v).trim();
+    if (!s) return null;
+    const n = Number(s.replace(',', '.'));
+    return Number.isFinite(n) ? n : null;
   }
+
+  function fmt(n, dec=6) {
+    if (n === null || n === undefined || !Number.isFinite(n)) return '';
+    const s = n.toFixed(dec);
+    // recorta ceros
+    return s.replace(/\.?0+$/,'');
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) records = JSON.parse(raw) || [];
+    } catch {
+      records = [];
+    }
+  }
+
+  function save() {
+    localStorage.setItem(LS_KEY, JSON.stringify(records));
+  }
+
+  function setStatus(msg) {
+    ui.statusLine.textContent = msg;
+  }
+
+  function nextId() {
+    let max = 0;
+    for (const r of records) max = Math.max(max, r.id || 0);
+    return max + 1;
+  }
+
+  function computeReturnPct(price0, priceEval) {
+    if (!Number.isFinite(price0) || !Number.isFinite(priceEval) || price0 === 0) return null;
+    return ((priceEval - price0) / price0) * 100;
+  }
+
+  function evaluateRecord(r) {
+    const rule = ui.cfgRule.value;
+    const thr = parseNum(ui.cfgThresholdPct.value) ?? 0;
+
+    let outcome = 'PENDING'; // OK / BAD / PENDING
+    let retPct = null;
+
+    if (rule === 'PCT') {
+      const p0 = parseNum(r.pred.price0);
+      const pe = parseNum(r.eval?.priceEval);
+      if (Number.isFinite(p0) && Number.isFinite(pe)) {
+        retPct = computeReturnPct(p0, pe);
+        const dir = r.pred.dir;
+        if (dir === 'ALCISTA') outcome = (retPct >= thr) ? 'OK' : 'BAD';
+        else if (dir === 'BAJISTA') outcome = (retPct <= -thr) ? 'OK' : 'BAD';
+        else outcome = (Math.abs(retPct) < thr) ? 'OK' : 'BAD';
+      }
+    } else { // TP_SL
+      const tp = r.eval?.tp;
+      const sl = r.eval?.sl;
+      if (tp === 'YES' || sl === 'YES') {
+        const dir = r.pred.dir;
+        // Convención: si ALCISTA -> TP=OK, SL=BAD ; si BAJISTA -> TP=OK, SL=BAD ; NEUTRO -> tp/sl => BAD (porque "esperar")
+        if (dir === 'NEUTRO') outcome = 'BAD';
+        else if (tp === 'YES' && sl === 'YES') outcome = 'BAD'; // inconsistente -> lo consideramos BAD
+        else if (tp === 'YES') outcome = 'OK';
+        else if (sl === 'YES') outcome = 'BAD';
+      }
+      // retPct si hay precio eval también
+      const p0 = parseNum(r.pred.price0);
+      const pe = parseNum(r.eval?.priceEval);
+      if (Number.isFinite(p0) && Number.isFinite(pe)) retPct = computeReturnPct(p0, pe);
+    }
+
+    r.eval = r.eval || {};
+    r.eval.retPct = retPct;
+    r.eval.outcome = outcome;
+  }
+
+  function evaluateAll() {
+    for (const r of records) evaluateRecord(r);
+  }
+
+  function clearForm() {
+    ui.predTs.value = '';
+    ui.predSymbol.value = 'ADA';
+    ui.predTf.value = '1h';
+    ui.predPrice0.value = '';
+    ui.predDir.value = 'ALCISTA';
+    ui.predProb.value = '';
+    ui.predConf.value = '';
+    ui.predSup.value = '';
+    ui.predRes.value = '';
+    ui.predAtr.value = '';
+    ui.predVolCur.value = '';
+    ui.predVolAvg.value = '';
+    ui.predRsi.value = '';
+    ui.predAdx.value = '';
+    ui.predEma20.value = '';
+    ui.predEma50.value = '';
+    ui.predEma200.value = '';
+    ui.predNotes.value = '';
+
+    ui.evalTs.value = '';
+    ui.evalPrice.value = '';
+    ui.evalHiLo.value = '';
+    ui.evalTP.value = '';
+    ui.evalSL.value = '';
+    ui.evalComment.value = '';
+  }
+
+  function recordFromForm() {
+    const ts = ui.predTs.value ? new Date(ui.predTs.value).toISOString() : new Date().toISOString();
+    return {
+      id: nextId(),
+      createdAt: new Date().toISOString(),
+      pred: {
+        ts,
+        symbol: ui.predSymbol.value.trim().toUpperCase() || '—',
+        tf: ui.predTf.value,
+        price0: parseNum(ui.predPrice0.value),
+        dir: ui.predDir.value,
+        prob: parseNum(ui.predProb.value),
+        conf: parseNum(ui.predConf.value),
+        sup: parseNum(ui.predSup.value),
+        res: parseNum(ui.predRes.value),
+        atr: parseNum(ui.predAtr.value),
+        volCur: parseNum(ui.predVolCur.value),
+        volAvg: parseNum(ui.predVolAvg.value),
+        rsi: parseNum(ui.predRsi.value),
+        adx: parseNum(ui.predAdx.value),
+        ema20: parseNum(ui.predEma20.value),
+        ema50: parseNum(ui.predEma50.value),
+        ema200: parseNum(ui.predEma200.value),
+        notes: ui.predNotes.value.trim(),
+      },
+      eval: {
+        tsEval: null,
+        priceEval: null,
+        hiLo: '',
+        tp: '',
+        sl: '',
+        comment: '',
+        retPct: null,
+        outcome: 'PENDING',
+      }
+    };
+  }
+
+  function applyEvalToSelected() {
+    if (selectedId === null) {
+      setStatus('No hay registro seleccionado.');
+      return;
+    }
+    const r = records.find(x => x.id === selectedId);
+    if (!r) return;
+
+    r.eval = r.eval || {};
+    r.eval.tsEval = ui.evalTs.value ? new Date(ui.evalTs.value).toISOString() : new Date().toISOString();
+    r.eval.priceEval = parseNum(ui.evalPrice.value);
+    r.eval.hiLo = ui.evalHiLo.value.trim();
+    r.eval.tp = ui.evalTP.value;
+    r.eval.sl = ui.evalSL.value;
+    r.eval.comment = ui.evalComment.value.trim();
+
+    evaluateRecord(r);
+    save();
+    render();
+    setStatus(`Resultado aplicado al ID ${selectedId}.`);
+  }
+
+  function deleteSelected() {
+    if (selectedId === null) { setStatus('No hay registro seleccionado.'); return; }
+    const idx = records.findIndex(x => x.id === selectedId);
+    if (idx >= 0) {
+      records.splice(idx, 1);
+      selectedId = null;
+      save();
+      render();
+      setStatus('Registro borrado.');
+    }
+  }
+
+  function toLocalDisplay(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (!Number.isFinite(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2,'0');
+    return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function outcomeTag(outcome) {
+    if (outcome === 'OK') return `<span class="tag ok">ACIERTO</span>`;
+    if (outcome === 'BAD') return `<span class="tag bad">FALLO</span>`;
+    return `<span class="tag muted">PENDIENTE</span>`;
+  }
+
+  function filterRecords(all) {
+    const q = ui.fltSearch.value.trim().toLowerCase();
+    const st = ui.fltState.value;
+    const tf = ui.fltTf.value;
+
+    return all.filter(r => {
+      const outcome = r.eval?.outcome || 'PENDING';
+      if (st !== 'ALL') {
+        if (st === 'PENDING' && outcome !== 'PENDING') return false;
+        if (st === 'OK' && outcome !== 'OK') return false;
+        if (st === 'BAD' && outcome !== 'BAD') return false;
+      }
+      if (tf !== 'ALL' && r.pred.tf !== tf) return false;
+
+      if (q) {
+        const hay = [
+          String(r.id),
+          r.pred.symbol,
+          r.pred.tf,
+          r.pred.dir,
+          r.pred.notes || '',
+          r.eval?.comment || '',
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function updateMetrics() {
+    const total = records.length;
+    let ok=0, bad=0, pending=0, evald=0;
+
+    const byDir = {ALCISTA:{ok:0,bad:0}, BAJISTA:{ok:0,bad:0}, NEUTRO:{ok:0,bad:0}};
+    const byTf = {};
+
+    const fails = [];
+
+    for (const r of records) {
+      const out = r.eval?.outcome || 'PENDING';
+      if (out === 'PENDING') pending++;
+      else {
+        evald++;
+        if (out === 'OK') ok++;
+        else bad++;
+
+        const d = r.pred.dir;
+        if (byDir[d]) {
+          if (out === 'OK') byDir[d].ok++; else byDir[d].bad++;
+        }
+
+        const tf = r.pred.tf;
+        byTf[tf] = byTf[tf] || {ok:0,bad:0};
+        if (out === 'OK') byTf[tf].ok++; else byTf[tf].bad++;
+
+        if (out === 'BAD') {
+          const ret = r.eval?.retPct;
+          const retTxt = (ret===null||ret===undefined) ? '—' : (ret.toFixed(2) + '%');
+          const det = r.eval?.comment ? (' | ' + r.eval.comment) : '';
+          fails.push(`${r.id} | ${toLocalDisplay(r.pred.ts)} | ${r.pred.symbol} | ${r.pred.tf} | ${r.pred.dir} | ${retTxt}${det}`);
+        }
+      }
+    }
+
+    ui.mTotal.textContent = String(total);
+    ui.mEval.textContent = String(evald);
+    ui.mOk.textContent = String(ok);
+    ui.mBad.textContent = String(bad);
+    ui.mPending.textContent = String(pending);
+
+    const okPct = evald ? (ok/evald*100) : 0;
+    const badPct = evald ? (bad/evald*100) : 0;
+    ui.mOkPct.textContent = okPct.toFixed(1);
+    ui.mBadPct.textContent = badPct.toFixed(1);
+
+    // fails
+    ui.failList.textContent = fails.length ? fails.join('\n') : '(vacío)';
+
+    // by dir line
+    const dirParts = [];
+    for (const k of ['ALCISTA','BAJISTA','NEUTRO']) {
+      const t = byDir[k].ok + byDir[k].bad;
+      const pct = t ? (byDir[k].ok/t*100) : 0;
+      dirParts.push(`${k}: ${byDir[k].ok}/${t} = ${pct.toFixed(1)}%`);
+    }
+    ui.byDirLine.textContent = dirParts.join('   |   ');
+
+    // by tf line
+    const tfKeys = Object.keys(byTf).sort((a,b)=>{
+      const ord = {'15m':1,'30m':2,'1h':3,'4h':4,'1d':5};
+      return (ord[a]||99)-(ord[b]||99);
+    });
+    const tfParts = tfKeys.map(k=>{
+      const t = byTf[k].ok + byTf[k].bad;
+      const pct = t ? (byTf[k].ok/t*100) : 0;
+      return `${k}: ${byTf[k].ok}/${t} = ${pct.toFixed(1)}%`;
+    });
+    ui.byTfLine.textContent = tfParts.length ? tfParts.join('   |   ') : '—';
+
+    ui.pillCount.textContent = String(total);
+    ui.pillSel.textContent = selectedId === null ? '—' : String(selectedId);
+  }
+
+  function renderTable() {
+    const list = filterRecords(records);
+
+    ui.tb.innerHTML = '';
+    for (const r of list) {
+      const sel = (r.id === selectedId) ? 'selected' : '';
+      const ret = r.eval?.retPct;
+      const retTxt = (ret===null||ret===undefined) ? '' : ret.toFixed(2);
+      const notesShort = (r.pred.notes || '').slice(0, 42).replace(/\s+/g,' ').trim();
+      const predTs = toLocalDisplay(r.pred.ts);
+      const evalTs = r.eval?.tsEval ? toLocalDisplay(r.eval.tsEval) : '';
+
+      const tr = document.createElement('tr');
+      tr.className = sel;
+      tr.dataset.id = String(r.id);
+      tr.innerHTML = `
+        <td class="mono">${r.id}</td>
+        <td class="mono">${predTs}</td>
+        <td class="mono">${r.pred.symbol}</td>
+        <td>${r.pred.tf}</td>
+        <td>${r.pred.dir}</td>
+        <td class="right mono">${fmt(r.pred.price0, 8)}</td>
+        <td class="right mono">${fmt(r.pred.prob, 1)}</td>
+        <td class="right mono">${fmt(r.pred.conf, 1)}</td>
+        <td class="right mono">${fmt(r.pred.sup, 8)}</td>
+        <td class="right mono">${fmt(r.pred.res, 8)}</td>
+        <td class="right mono">${fmt(r.pred.rsi, 1)}</td>
+        <td class="right mono">${fmt(r.pred.adx, 1)}</td>
+        <td class="right mono">${fmt(r.pred.atr, 8)}</td>
+        <td class="right mono">${fmt(r.pred.volCur, 4)}</td>
+        <td class="right mono">${fmt(r.pred.volAvg, 4)}</td>
+        <td class="mono">${evalTs}</td>
+        <td class="right mono">${fmt(r.eval?.priceEval, 8)}</td>
+        <td class="right mono">${retTxt}</td>
+        <td>${outcomeTag(r.eval?.outcome || 'PENDING')}</td>
+        <td title="${(r.pred.notes||'').replaceAll('"','&quot;')}">${notesShort}</td>
+      `;
+      tr.addEventListener('click', () => selectRow(r.id));
+      ui.tb.appendChild(tr);
+    }
+  }
+
+  function selectRow(id) {
+    selectedId = id;
+    ui.pillSel.textContent = String(id);
+
+    const r = records.find(x => x.id === id);
+    if (r) {
+      // precarga evaluación en el formulario
+      ui.evalTs.value = r.eval?.tsEval ? toDatetimeLocal(r.eval.tsEval) : '';
+      ui.evalPrice.value = (r.eval?.priceEval ?? '') === null ? '' : String(r.eval?.priceEval ?? '');
+      ui.evalHiLo.value = r.eval?.hiLo || '';
+      ui.evalTP.value = r.eval?.tp || '';
+      ui.evalSL.value = r.eval?.sl || '';
+      ui.evalComment.value = r.eval?.comment || '';
+    }
+    render();
+  }
+
+  function toDatetimeLocal(iso) {
+    const d = new Date(iso);
+    if (!Number.isFinite(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    const mm = pad(d.getMonth()+1);
+    const dd = pad(d.getDate());
+    const hh = pad(d.getHours());
+    const mi = pad(d.getMinutes());
+    return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
+  }
+
+  function render() {
+    evaluateAll();
+    updateMetrics();
+    renderTable();
+  }
+
+  // Clipboard
+  async function copyToClipboard(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('Copiado al portapapeles.');
+      return true;
+    } catch {
+      // fallback
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        setStatus('Copiado al portapapeles (fallback).');
+        return true;
+      } catch {
+        setStatus('No se pudo copiar al portapapeles. Tu navegador lo bloquea.');
+        return false;
+      } finally {
+        document.body.removeChild(ta);
+      }
+    }
+  }
+
+  // TSV (Excel)
+  const EXCEL_COLUMNS = [
+    'ID','Pred_TS','Symbol','TF','Dir','Price0','Prob','Conf','Support','Resistance',
+    'RSI','ADX','ATR','VolCur','VolAvg','EMA20','EMA50','EMA200',
+    'Eval_TS','PriceEval','RetPct','Outcome','Eval_HiLo','Eval_TP','Eval_SL','Eval_Comment','Notes'
+  ];
+
+  function recordToRow(r) {
+    const ret = r.eval?.retPct;
+    const row = [
+      r.id,
+      toLocalDisplay(r.pred.ts),
+      r.pred.symbol,
+      r.pred.tf,
+      r.pred.dir,
+      r.pred.price0 ?? '',
+      r.pred.prob ?? '',
+      r.pred.conf ?? '',
+      r.pred.sup ?? '',
+      r.pred.res ?? '',
+      r.pred.rsi ?? '',
+      r.pred.adx ?? '',
+      r.pred.atr ?? '',
+      r.pred.volCur ?? '',
+      r.pred.volAvg ?? '',
+      r.pred.ema20 ?? '',
+      r.pred.ema50 ?? '',
+      r.pred.ema200 ?? '',
+      r.eval?.tsEval ? toLocalDisplay(r.eval.tsEval) : '',
+      r.eval?.priceEval ?? '',
+      (ret===null||ret===undefined) ? '' : Number(ret.toFixed(4)),
+      r.eval?.outcome || 'PENDING',
+      r.eval?.hiLo || '',
+      r.eval?.tp || '',
+      r.eval?.sl || '',
+      r.eval?.comment || '',
+      (r.pred.notes || '').replace(/\t/g,' ').replace(/\r?\n/g,' / ')
+    ];
+    return row.map(x => (x===null||x===undefined) ? '' : String(x)).join('\t');
+  }
+
+  function allToTSV() {
+    const header = EXCEL_COLUMNS.join('\t');
+    const rows = records.map(recordToRow);
+    return [header, ...rows].join('\n');
+  }
+
+  function selectedToTSV() {
+    if (selectedId === null) return '';
+    const r = records.find(x => x.id === selectedId);
+    if (!r) return '';
+    const header = EXCEL_COLUMNS.join('\t');
+    return [header, recordToRow(r)].join('\n');
+  }
+
+  function metricsToTSV() {
+    // Métricas en tabla pegable
+    let ok=0,bad=0,pend=0,evald=0;
+    for (const r of records) {
+      const out = r.eval?.outcome || 'PENDING';
+      if (out === 'PENDING') pend++;
+      else {
+        evald++;
+        if (out === 'OK') ok++; else bad++;
+      }
+    }
+    const okPct = evald ? (ok/evald*100) : 0;
+    const badPct = evald ? (bad/evald*100) : 0;
+
+    const lines = [];
+    lines.push(['Métrica','Valor'].join('\t'));
+    lines.push(['Total registros', records.length].join('\t'));
+    lines.push(['Evaluados', evald].join('\t'));
+    lines.push(['Aciertos', ok].join('\t'));
+    lines.push(['Fallos', bad].join('\t'));
+    lines.push(['Sin evaluar', pend].join('\t'));
+    lines.push(['% Acierto (evaluados)', okPct.toFixed(2)].join('\t'));
+    lines.push(['% Fallo (evaluados)', badPct.toFixed(2)].join('\t'));
+    lines.push(['Configuración: Horizonte horas', ui.cfgHorizonHours.value].join('\t'));
+    lines.push(['Configuración: Umbral %', ui.cfgThresholdPct.value].join('\t'));
+    lines.push(['Configuración: Regla', ui.cfgRule.value].join('\t'));
+    return lines.join('\n');
+  }
+
+  // Events
+  ui.btnFillNow.addEventListener('click', () => {
+    ui.predTs.value = nowLocalDatetimeValue();
+    setStatus('Fecha/hora de predicción rellenada.');
+  });
+
+  ui.btnClearForm.addEventListener('click', () => {
+    clearForm();
+    setStatus('Formulario limpiado.');
+  });
+
+  ui.btnAdd.addEventListener('click', () => {
+    const p0 = parseNum(ui.predPrice0.value);
+    if (!Number.isFinite(p0)) {
+      setStatus('Falta “Precio inicial”. No se puede registrar sin P0.');
+      return;
+    }
+    const rec = recordFromForm();
+    evaluateRecord(rec);
+    records.unshift(rec);
+    save();
+    render();
+    setStatus(`Registro añadido (ID ${rec.id}).`);
+  });
+
+  ui.btnApplyEval.addEventListener('click', () => {
+    applyEvalToSelected();
+  });
+
+  ui.btnDelete.addEventListener('click', () => {
+    deleteSelected();
+  });
+
+  ui.btnCopyAll.addEventListener('click', async () => {
+    const tsv = allToTSV();
+    await copyToClipboard(tsv);
+  });
+
+  ui.btnCopySelected.addEventListener('click', async () => {
+    const tsv = selectedToTSV();
+    if (!tsv) { setStatus('No hay fila seleccionada para copiar.'); return; }
+    await copyToClipboard(tsv);
+  });
+
+  ui.btnCopyMetrics.addEventListener('click', async () => {
+    await copyToClipboard(metricsToTSV());
+  });
+
+  ui.btnExportJson.addEventListener('click', () => {
+    ui.jsonBox.value = JSON.stringify({version:1, exportedAt:new Date().toISOString(), records}, null, 2);
+    setStatus('JSON exportado al cuadro.');
+  });
+
+  ui.btnImportJson.addEventListener('click', () => {
+    try {
+      const obj = JSON.parse(ui.jsonBox.value || '');
+      if (!obj || !Array.isArray(obj.records)) throw new Error('JSON inválido o sin records[]');
+      records = obj.records;
+      selectedId = null;
+      save();
+      render();
+      setStatus('JSON importado correctamente.');
+    } catch (e) {
+      setStatus('No se pudo importar JSON: ' + (e?.message || 'error'));
+    }
+  });
+
+  ui.btnResetAll.addEventListener('click', () => {
+    records = [];
+    selectedId = null;
+    save();
+    render();
+    setStatus('Reset total realizado.');
+  });
+
+  ui.cfgRule.addEventListener('change', () => { render(); setStatus('Regla actualizada.'); });
+  ui.cfgThresholdPct.addEventListener('input', () => { render(); });
+  ui.cfgHorizonHours.addEventListener('input', () => { render(); });
+
+  ui.fltSearch.addEventListener('input', () => render());
+  ui.fltState.addEventListener('change', () => render());
+  ui.fltTf.addEventListener('change', () => render());
+
+  // Init
+  load();
+  // precarga valores razonables
+  if (!ui.predTs.value) ui.predTs.value = '';
   render();
-}
-
-function render(){
-  tbody.innerHTML="";
-  data.forEach(r=>{
-    const tr=document.createElement("tr");
-    tr.onclick=()=>{sel=r;render();}
-    if(sel===r) tr.className="sel";
-    tr.innerHTML=`
-    <td class="mono">${r.id}</td>
-    <td>${r.ts}</td>
-    <td>${r.sym}</td>
-    <td>${r.tf}</td>
-    <td>${r.dir}</td>
-    <td>${r.p0}</td>
-    <td>${r.atr}</td>
-    <td>${r.tp??""}</td>
-    <td>${r.sl??""}</td>
-    <td class="${r.result==="ACIERTO"?"ok":r.result==="FALLO"?"bad":"pending"}">${r.result}</td>
-    <td>${r.notes}</td>`;
-    tbody.appendChild(tr);
-  });
-}
-
-function copyExcel(){
-  let t="ID\tFecha\tCripto\tTF\tDir\tP0\tATR\tTP\tSL\tResultado\tNotas\n";
-  data.forEach(r=>{
-    t+=`${r.id}\t${r.ts}\t${r.sym}\t${r.tf}\t${r.dir}\t${r.p0}\t${r.atr}\t${r.tp??""}\t${r.sl??""}\t${r.result}\t${r.notes}\n`;
-  });
-  navigator.clipboard.writeText(t);
-}
+})();
 </script>
 </body>
 </html>
