@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Seguimiento CriptoAnalisis — TP / ATR</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{
+  margin:0;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto;
+  background:#0b1020;
+  color:#eaeefe;
+}
+h1{margin:0;font-size:18px}
+.wrap{max-width:1200px;margin:20px auto;padding:0 14px}
+.panel{
+  background:#111733;
+  border:1px solid #1e2a55;
+  border-radius:14px;
+  padding:14px;
+  margin-bottom:14px;
+}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:14px}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}}
+label{font-size:12px;color:#9fb0dc}
+input,select,textarea{
+  width:100%;
+  background:#070c1f;
+  border:1px solid #25336b;
+  color:#fff;
+  border-radius:10px;
+  padding:8px;
+  font-size:13px;
+}
+textarea{resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+button{
+  background:#1a2554;
+  border:1px solid #2c3e85;
+  color:#fff;
+  border-radius:10px;
+  padding:9px 12px;
+  font-weight:700;
+  cursor:pointer;
+}
+button:hover{opacity:.9}
+.ok{color:#22c55e;font-weight:800}
+.bad{color:#ef4444;font-weight:800}
+.pending{color:#eab308;font-weight:800}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:12px;
+}
+th,td{
+  border-bottom:1px solid #1f2b5a;
+  padding:6px 8px;
+  white-space:nowrap;
+}
+th{color:#bcd0ff;text-align:left}
+tr.sel{background:#1b2550}
+.small{font-size:11px;color:#9fb0dc}
+.mono{font-family:ui-monospace,Consolas,monospace}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<h1>Seguimiento de efectividad — TP / ATR</h1>
+<div class="small">Evaluación estricta por TP/SL calculados con ATR</div>
+
+<div class="grid">
+
+<!-- CONFIG + ENTRADA -->
+<div class="panel">
+
+<h3>Configuración TP / SL</h3>
+<div class="row">
+  <div>
+    <label>Multiplicador TP (ATR)</label>
+    <input id="cfgTP" type="number" step="0.1" value="1">
+  </div>
+  <div>
+    <label>Multiplicador SL (ATR)</label>
+    <input id="cfgSL" type="number" step="0.1" value="1">
+  </div>
+</div>
+
+<hr>
+
+<h3>Predicción</h3>
+<div class="row3">
+  <div>
+    <label>Fecha / hora</label>
+    <input id="p_ts" type="datetime-local">
+  </div>
+  <div>
+    <label>Cripto</label>
+    <input id="p_sym" value="ADA">
+  </div>
+  <div>
+    <label>TF</label>
+    <select id="p_tf">
+      <option>15m</option><option>30m</option><option selected>1h</option>
+      <option>4h</option><option>1d</option>
+    </select>
+  </div>
+</div>
+
+<div class="row3">
+  <div>
+    <label>Precio inicial</label>
+    <input id="p_price" type="number" step="0.00000001">
+  </div>
+  <div>
+    <label>ATR</label>
+    <input id="p_atr" type="number" step="0.00000001">
+  </div>
+  <div>
+    <label>Dirección</label>
+    <select id="p_dir">
+      <option>ALCISTA</option>
+      <option>BAJISTA</option>
+      <option>NEUTRO</option>
+    </select>
+  </div>
+</div>
+
+<div>
+  <label>Notas</label>
+  <textarea id="p_notes"></textarea>
+</div>
+
+<button onclick="addRecord()">Añadir predicción</button>
+
+<hr>
+
+<h3>Resultado real (seleccionado)</h3>
+<div class="row">
+  <div>
+    <label>TP tocado</label>
+    <select id="e_tp">
+      <option value="">—</option>
+      <option>SI</option>
+      <option>NO</option>
+    </select>
+  </div>
+  <div>
+    <label>SL tocado</label>
+    <select id="e_sl">
+      <option value="">—</option>
+      <option>SI</option>
+      <option>NO</option>
+    </select>
+  </div>
+</div>
+
+<div>
+  <label>Comentario evaluación</label>
+  <input id="e_com">
+</div>
+
+<button onclick="applyEval()">Aplicar evaluación</button>
+
+<hr>
+
+<button onclick="copyExcel()">Copiar TODO a Excel</button>
+
+</div>
+
+<!-- TABLA -->
+<div class="panel">
+
+<h3>Histórico</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th><th>Fecha</th><th>Cripto</th><th>TF</th><th>Dir</th>
+<th>P0</th><th>ATR</th><th>TP</th><th>SL</th>
+<th>Resultado</th><th>Notas</th>
+</tr>
+</thead>
+<tbody id="tbody"></tbody>
+</table>
+
+</div>
+</div>
+</div>
+
+<script>
+let data=[];
+let sel=null;
+
+function addRecord(){
+  const p0=+p_price.value;
+  const atr=+p_atr.value;
+  if(!p0||!atr) return alert("Falta precio o ATR");
+
+  const tpMul=+cfgTP.value;
+  const slMul=+cfgSL.value;
+
+  let tp,sl;
+  if(p_dir.value==="ALCISTA"){
+    tp=p0+atr*tpMul;
+    sl=p0-atr*slMul;
+  }else if(p_dir.value==="BAJISTA"){
+    tp=p0-atr*tpMul;
+    sl=p0+atr*slMul;
+  }else{
+    tp=null;sl=null;
+  }
+
+  data.unshift({
+    id:Date.now(),
+    ts:p_ts.value,
+    sym:p_sym.value,
+    tf:p_tf.value,
+    dir:p_dir.value,
+    p0,atr,tp,sl,
+    tpHit:null,
+    slHit:null,
+    notes:p_notes.value,
+    result:"PENDIENTE"
+  });
+  render();
+}
+
+function applyEval(){
+  if(!sel) return;
+  sel.tpHit=e_tp.value;
+  sel.slHit=e_sl.value;
+
+  if(sel.dir==="NEUTRO"){
+    sel.result="FALLO";
+  }else if(sel.tpHit==="SI"){
+    sel.result="ACIERTO";
+  }else if(sel.slHit==="SI"){
+    sel.result="FALLO";
+  }else{
+    sel.result="PENDIENTE";
+  }
+  render();
+}
+
+function render(){
+  tbody.innerHTML="";
+  data.forEach(r=>{
+    const tr=document.createElement("tr");
+    tr.onclick=()=>{sel=r;render();}
+    if(sel===r) tr.className="sel";
+    tr.innerHTML=`
+    <td class="mono">${r.id}</td>
+    <td>${r.ts}</td>
+    <td>${r.sym}</td>
+    <td>${r.tf}</td>
+    <td>${r.dir}</td>
+    <td>${r.p0}</td>
+    <td>${r.atr}</td>
+    <td>${r.tp??""}</td>
+    <td>${r.sl??""}</td>
+    <td class="${r.result==="ACIERTO"?"ok":r.result==="FALLO"?"bad":"pending"}">${r.result}</td>
+    <td>${r.notes}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function copyExcel(){
+  let t="ID\tFecha\tCripto\tTF\tDir\tP0\tATR\tTP\tSL\tResultado\tNotas\n";
+  data.forEach(r=>{
+    t+=`${r.id}\t${r.ts}\t${r.sym}\t${r.tf}\t${r.dir}\t${r.p0}\t${r.atr}\t${r.tp??""}\t${r.sl??""}\t${r.result}\t${r.notes}\n`;
+  });
+  navigator.clipboard.writeText(t);
+}
+</script>
+</body>
+</html>
